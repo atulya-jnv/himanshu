@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hi Himanshu! 👋</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Gentle waving hand animation */
+        @keyframes wave {
+            0%, 100% { transform: rotate(0deg); }
+            15% { transform: rotate(18deg); }
+            30% { transform: rotate(-10deg); }
+            45% { transform: rotate(16deg); }
+            60% { transform: rotate(-6deg); }
+            75% { transform: rotate(10deg); }
+        }
+
+        .animate-wave {
+            display: inline-block;
+            transform-origin: 70% 70%;
+            animation: wave 2.2s ease-in-out infinite;
+        }
+
+        /* Subtle pop-in animation for the reply message */
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: translateY(8px) scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .animate-pop-in {
+            animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen w-full bg-gradient-to-br from-sky-50 via-indigo-50 to-rose-50 flex items-center justify-center p-4 sm:p-6 overflow-x-hidden relative selection:bg-indigo-100 selection:text-indigo-700">
+
+    <!-- Full-screen transparent canvas for confetti bursts -->
+    <canvas id="confetti-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+
+    <!-- Main Centered Greeting Card -->
+    <main class="relative z-10 w-full max-w-md bg-white/85 backdrop-blur-md border border-white/80 shadow-xl shadow-indigo-100/60 rounded-3xl p-8 sm:p-10 text-center transition-all duration-300">
+        
+        <!-- Friendly Waving Hand Badge -->
+        <div class="mx-auto mb-6 w-20 h-20 rounded-2xl bg-gradient-to-tr from-indigo-100 to-sky-100 flex items-center justify-center shadow-inner">
+            <span class="text-5xl animate-wave select-none" role="img" aria-label="Waving hand">👋</span>
+        </div>
+
+        <!-- Main Greeting -->
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-800 mb-3">
+            Hi <span class="bg-gradient-to-r from-indigo-600 to-sky-500 bg-clip-text text-transparent">Himanshu!</span>
+        </h1>
+
+        <!-- Cheerful Subtitle -->
+        <p class="text-slate-600 text-base sm:text-lg leading-relaxed mb-8">
+            Just dropping by to say hello to an awesome classmate! Hope you're having a great day.
+        </p>
+
+        <!-- Interactive Button -->
+        <button
+            id="say-hi-btn"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-base shadow-lg shadow-indigo-200 hover:shadow-indigo-300 transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-indigo-200 cursor-pointer"
+        >
+            <span>Say Hi Back</span>
+            <span aria-hidden="true">👋</span>
+        </button>
+
+        <!-- Cheerful Pop-up Response Message (Hidden initially) -->
+        <div
+            id="response-box"
+            class="hidden mt-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-800 text-sm sm:text-base font-medium"
+            role="status"
+            aria-live="polite"
+        >
+            <p id="response-text"></p>
+        </div>
+
+        <!-- Subtle Footer Note -->
+        <p class="mt-8 text-xs text-slate-400 font-medium">
+            Made with a smile for Himanshu ✨
+        </p>
+    </main>
+
+    <script>
+        // --- Confetti Canvas Setup ---
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animationFrameId = null;
+
+        // Resize canvas to match window dimensions
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Cheerful color palette for confetti
+        const confettiColors = [
+            '#6366f1', // Indigo
+            '#38bdf8', // Sky
+            '#f43f5e', // Rose
+            '#f59e0b', // Amber
+            '#10b981', // Emerald
+            '#a855f7'  // Purple
+        ];
+
+        // Create a burst of confetti particles from the center of the button
+        function createConfettiBurst(originX, originY) {
+            const particleCount = 65;
+            for (let i = 0; i < particleCount; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 7 + 3;
+                particles.push({
+                    x: originX,
+                    y: originY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3.5, // Initial upward lift
+                    size: Math.random() * 6 + 4,
+                    color: confettiColors[Math.floor(Math.random() * confettiColors.length)],
+                    rotation: Math.random() * 360,
+                    rotationSpeed: (Math.random() - 0.5) * 12,
+                    opacity: 1,
+                    shape: Math.random() > 0.5 ? 'rect' : 'circle'
+                });
+            }
+
+            if (!animationFrameId) {
+                animateConfetti();
+            }
+        }
+
+        // Animation loop for confetti physics
+        function animateConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.18; // Gravity
+                p.vx *= 0.99; // Air resistance
+                p.rotation += p.rotationSpeed;
+                p.opacity -= 0.012;
+
+                if (p.opacity <= 0 || p.y > canvas.height + 20) {
+                    particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.opacity);
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rotation * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+
+                if (p.shape === 'rect') {
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(0, 0, p.size / 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            if (particles.length > 0) {
+                animationFrameId = requestAnimationFrame(animateConfetti);
+            } else {
+                animationFrameId = null;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        // --- Interactive Button Logic ---
+        const sayHiBtn = document.getElementById('say-hi-btn');
+        const responseBox = document.getElementById('response-box');
+        const responseText = document.getElementById('response-text');
+
+        // Rotating friendly messages if Himanshu clicks multiple times
+        const messages = [
+            "Yay! Hi right back to you, Himanshu! 🎉",
+            "Awesome to see you! Catch you in class! 😄",
+            "High five! Have an amazing day ahead! 🙌",
+            "Thanks for saying hi back! Keep being awesome! ✨"
+        ];
+        let clickCount = 0;
+
+        sayHiBtn.addEventListener('click', () => {
+            try {
+                // Launch confetti from the button's position
+                const rect = sayHiBtn.getBoundingClientRect();
+                const originX = rect.left + rect.width / 2;
+                const originY = rect.top + rect.height / 2;
+                createConfettiBurst(originX, originY);
+
+                // Show and animate the cheerful response message
+                responseText.textContent = messages[clickCount % messages.length];
+                clickCount++;
+
+                responseBox.classList.remove('hidden', 'animate-pop-in');
+                // Trigger reflow so the pop-in animation replays smoothly
+                void responseBox.offsetWidth;
+                responseBox.classList.add('animate-pop-in');
+            } catch (error) {
+                console.error('Error triggering greeting interaction:', error);
+            }
+        });
+    </script>
+</body>
+</html>
